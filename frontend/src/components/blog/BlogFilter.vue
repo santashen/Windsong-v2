@@ -8,6 +8,7 @@
       <button
         class="filter-tag"
         :class="{ active: !store.selectedTag }"
+        :aria-pressed="!store.selectedTag"
         @click="store.clearFilter()"
       >
         全部
@@ -17,6 +18,7 @@
         :key="tag"
         class="filter-tag"
         :class="{ active: store.selectedTag === tag }"
+        :aria-pressed="store.selectedTag === tag"
         @click="store.setTagFilter(tag)"
       >
         #{{ tag }}
@@ -28,7 +30,8 @@
 <script setup>
 import { useBlogStore } from '@/stores/blog'
 
-const store = useBlogStore()
+const props = defineProps({ store: Object })
+const store = props.store ?? useBlogStore()
 </script>
 
 <style scoped>

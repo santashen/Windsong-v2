@@ -69,4 +69,16 @@ export const postsApi = {
   }
 }
 
+export const slidesApi = {
+  getSlides(params = {}, signal) {
+    return api.get('/slides', { params, signal })
+  },
+  getTags() {
+    return api.get('/slides/tags')
+  },
+  getSlide(slug, signal) {
+    return api.get(`/slides/${encodeURIComponent(slug)}`, { signal })
+  }
+}
+
 export default api

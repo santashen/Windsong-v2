@@ -32,6 +32,16 @@ const routes = [
     component: BlogPost
   },
   {
+    path: '/slides',
+    name: 'SlidesList',
+    component: () => import('@/views/SlidesList.vue')
+  },
+  {
+    path: '/slides/:slug',
+    name: 'SlideDetail',
+    component: () => import('@/views/SlideDetail.vue')
+  },
+  {
     path: '/about',
     name: 'About',
     component: About

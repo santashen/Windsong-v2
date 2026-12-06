@@ -13,6 +13,7 @@
     "echarts": "^6.0.0",
     "katex": "^0.16.28",
     "marked": "^17.0.1",
+    "pdfjs-dist": "^6.5.438",
     "pinia": "^2.1.7",
     "three": "^0.182.0",
     "vue": "^3.4.21",
@@ -20,6 +21,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.0.4",
-    "vite": "^5.2.0"
+    "vite": "^5.2.0",
+    "vite-plugin-static-copy": "^3.4.0"
   }
 }

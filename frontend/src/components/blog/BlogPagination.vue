@@ -10,10 +10,11 @@
 
     <div class="page-numbers">
       <button
-        v-for="page in visiblePages"
-        :key="page"
+        v-for="(page, index) in visiblePages"
+        :key="page === '...' ? `ellipsis-${index}` : page"
         class="page-num"
         :class="{ active: page === store.pagination.page, ellipsis: page === '...' }"
+        :aria-current="page === store.pagination.page ? 'page' : undefined"
         :disabled="page === '...'"
         @click="page !== '...' && store.setPage(page)"
       >
@@ -35,7 +36,8 @@
 import { computed } from 'vue'
 import { useBlogStore } from '@/stores/blog'
 
-const store = useBlogStore()
+const props = defineProps({ store: Object })
+const store = props.store ?? useBlogStore()
 
 const visiblePages = computed(() => {
   const total = store.pagination.totalPages
@@ -72,6 +74,7 @@ const visiblePages = computed(() => {
 <style scoped>
 .blog-pagination {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   align-items: center;
   gap: 0.75rem;
@@ -112,6 +115,8 @@ const visiblePages = computed(() => {
 
 .page-numbers {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 0.35rem;
 }
 

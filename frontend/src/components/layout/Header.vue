@@ -8,6 +8,11 @@
         <ul class="nav-links">
           <li><router-link to="/">Home</router-link></li>
           <li><router-link to="/posts">Blog</router-link></li>
+          <li>
+            <router-link to="/slides" :class="{ 'router-link-active': $route.name === 'SlideDetail' }">
+              Slides
+            </router-link>
+          </li>
           <li><router-link to="/gallery">Gallery</router-link></li>
           <li><router-link to="/about">About</router-link></li>
         </ul>
@@ -91,5 +96,17 @@ defineProps({
 .header--transparent .nav-links a:hover,
 .header--transparent .nav-links a.router-link-active {
   color: rgba(255, 255, 255, 0.95);
+}
+
+@media (max-width: 640px) {
+  .container {
+    padding-inline: 1rem;
+  }
+
+  .nav,
+  .nav-links {
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+  }
 }
 </style>
