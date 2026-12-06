@@ -52,6 +52,8 @@ services:
       LLM_API_KEY: ${LLM_API_KEY}
       LLM_MODEL: ${LLM_MODEL}
       LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-150}
+    # volumes:
+    #   - /data/fonts:/usr/share/fonts/custom:ro
     networks:
       - windsong-network
     healthcheck:
@@ -74,6 +76,11 @@ services:
       PYTHON_SERVICE_TIMEOUT_SECONDS: ${PYTHON_SERVICE_TIMEOUT_SECONDS:-160}
       POSTS_REPO_URL: ${POSTS_REPO_URL}
       POSTS_DIR: /root/data/posts
+      SLIDES_REPO_URL: ${SLIDES_REPO_URL}
+      SLIDES_REPO_BRANCH: ${SLIDES_REPO_BRANCH:-develop}
+      SLIDES_DIR: /root/data/slides/repo
+      SLIDES_CACHE_DIR: /root/data/slides/cache
+      SLIDES_CONVERT_TIMEOUT_SECONDS: ${SLIDES_CONVERT_TIMEOUT_SECONDS:-180}
       SITE_URL: ${SITE_URL:-https://v2.windsong.top}
       RSS_TITLE: ${RSS_TITLE:-Windsong Blog}
       RSS_DESCRIPTION: ${RSS_DESCRIPTION:-Windsong Blog RSS Feed}
@@ -81,6 +88,7 @@ services:
       RSS_MAX_ITEMS: ${RSS_MAX_ITEMS:-20}
     volumes:
       - posts_data:/root/data/posts
+      - slides_data:/root/data/slides
     depends_on:
       postgres:
         condition: service_healthy
@@ -113,3 +121,4 @@ networks:
 volumes:
   postgres_data:
   posts_data:
+  slides_data:

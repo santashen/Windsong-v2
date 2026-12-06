@@ -194,7 +194,7 @@ jobs:
           key: ${{ secrets.SERVER_SSH_KEY }}
           port: ${{ secrets.SERVER_PORT || 22 }}
           script_stop: true
-          envs: DB_USER,DB_PASSWORD,DB_NAME,TENCENT_USER,TENCENT_PWD,ADMIN_API_KEY,POSTS_REPO_URL,LLM_API_URL,LLM_API_KEY,LLM_MODEL,SITE_URL,RSS_TITLE,RSS_DESCRIPTION,RSS_AUTHOR,RSS_MAX_ITEMS,REGISTRY,NAMESPACE,DEPLOY_REF
+          envs: DB_USER,DB_PASSWORD,DB_NAME,TENCENT_USER,TENCENT_PWD,ADMIN_API_KEY,POSTS_REPO_URL,SLIDES_REPO_URL,SLIDES_REPO_BRANCH,SLIDES_CONVERT_TIMEOUT_SECONDS,LLM_API_URL,LLM_API_KEY,LLM_MODEL,SITE_URL,RSS_TITLE,RSS_DESCRIPTION,RSS_AUTHOR,RSS_MAX_ITEMS,REGISTRY,NAMESPACE,DEPLOY_REF
           script: |
             cd /data/web-dockers/Windsong-v2
 
@@ -207,6 +207,9 @@ jobs:
             echo "DB_NAME=$DB_NAME" >> .env
             echo "ADMIN_API_KEY=$ADMIN_API_KEY" >> .env
             echo "POSTS_REPO_URL=$POSTS_REPO_URL" >> .env
+            echo "SLIDES_REPO_URL=$SLIDES_REPO_URL" >> .env
+            echo "SLIDES_REPO_BRANCH=$SLIDES_REPO_BRANCH" >> .env
+            echo "SLIDES_CONVERT_TIMEOUT_SECONDS=$SLIDES_CONVERT_TIMEOUT_SECONDS" >> .env
             echo "LLM_API_URL=$LLM_API_URL" >> .env
             echo "LLM_API_KEY=$LLM_API_KEY" >> .env
             echo "LLM_MODEL=$LLM_MODEL" >> .env
@@ -243,6 +246,9 @@ jobs:
           DEPLOY_REF: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.deploy_ref || github.ref_name }}
           ADMIN_API_KEY: ${{ secrets.ADMIN_API_KEY }}
           POSTS_REPO_URL: ${{ secrets.POSTS_REPO_URL }}
+          SLIDES_REPO_URL: ${{ secrets.SLIDES_REPO_URL || vars.SLIDES_REPO_URL }}
+          SLIDES_REPO_BRANCH: ${{ vars.SLIDES_REPO_BRANCH || 'develop' }}
+          SLIDES_CONVERT_TIMEOUT_SECONDS: ${{ vars.SLIDES_CONVERT_TIMEOUT_SECONDS || '180' }}
           LLM_API_URL: ${{ vars.LLM_API_URL }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
