@@ -19,6 +19,14 @@ type PostServiceInterface interface {
 	GetPostBySlug(slug string) (*models.Post, error)
 }
 
+// SlideServiceInterface defines the slide operations used by the HTTP API.
+type SlideServiceInterface interface {
+	GetSlides(query services.SlideQuery) (*models.SlideListResponse, error)
+	GetAllTags() ([]string, error)
+	GetSlideBySlug(slug string) (*models.Slide, error)
+	TriggerSync()
+}
+
 // RSSServiceInterface defines the contract handlers need from RSSService.
 type RSSServiceInterface interface {
 	Generate() (*services.GeneratedFeed, error)

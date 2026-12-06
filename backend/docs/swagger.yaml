@@ -59,6 +59,12 @@ definitions:
       valid:
         type: boolean
     type: object
+  handlers.slideSyncAccepted:
+    properties:
+      status:
+        example: queued
+        type: string
+    type: object
   models.FilterOptions:
     properties:
       locations:
@@ -177,6 +183,67 @@ definitions:
           $ref: '#/definitions/models.PostListItem'
         type: array
     type: object
+  models.Slide:
+    properties:
+      createdAt:
+        type: string
+      date:
+        type: string
+      id:
+        type: integer
+      isPublished:
+        type: boolean
+      pageCount:
+        type: integer
+      pdfUrl:
+        type: string
+      slug:
+        type: string
+      summary:
+        type: string
+      tags:
+        items:
+          type: string
+        type: array
+      title:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  models.SlideListItem:
+    properties:
+      createdAt:
+        type: string
+      date:
+        type: string
+      id:
+        type: integer
+      isPublished:
+        type: boolean
+      pageCount:
+        type: integer
+      slug:
+        type: string
+      summary:
+        type: string
+      tags:
+        items:
+          type: string
+        type: array
+      title:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  models.SlideListResponse:
+    properties:
+      pagination:
+        $ref: '#/definitions/models.Pagination'
+      slides:
+        items:
+          $ref: '#/definitions/models.SlideListItem'
+        type: array
+    type: object
   services.SyncResult:
     properties:
       created:
@@ -195,7 +262,7 @@ definitions:
 host: localhost:8080
 info:
   contact: {}
-  description: Personal blog system API with posts and photos.
+  description: Personal blog system API with posts, photos, and slides.
   title: Windsong Blog API
   version: "1.0"
 paths:
@@ -568,6 +635,178 @@ paths:
       summary: Get the blog RSS feed
       tags:
       - rss
+  /slides:
+    get:
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - default: 20
+        description: Items per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: pageSize
+        type: integer
+      - description: Filter by tag
+        in: query
+        name: tag
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/handlers.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.SlideListResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handlers.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handlers.Response'
+      summary: List published slides
+      tags:
+      - slides
+  /slides/{slug}:
+    get:
+      parameters:
+      - description: Slide slug
+        in: path
+        name: slug
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/handlers.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.Slide'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handlers.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handlers.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handlers.Response'
+      summary: Get a published slide
+      tags:
+      - slides
+  /slides/{slug}/pdf:
+    get:
+      description: Returns an inline PDF with byte-range support
+      parameters:
+      - description: Slide slug
+        in: path
+        name: slug
+        required: true
+        type: string
+      - description: Source file hash prefix for cache versioning
+        in: query
+        name: v
+        type: string
+      - description: Requested byte range
+        in: header
+        name: Range
+        type: string
+      produces:
+      - application/pdf
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "206":
+          description: Partial Content
+          schema:
+            type: file
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handlers.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handlers.Response'
+        "416":
+          description: Requested Range Not Satisfiable
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handlers.Response'
+      summary: Serve a published slide PDF
+      tags:
+      - slides
+  /slides/tags:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/handlers.Response'
+            - properties:
+                data:
+                  items:
+                    type: string
+                  type: array
+              type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handlers.Response'
+      summary: List tags used by published slides
+      tags:
+      - slides
+  /webhooks/slides/sync:
+    post:
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            allOf:
+            - $ref: '#/definitions/handlers.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/handlers.slideSyncAccepted'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handlers.Response'
+      security:
+      - ApiKeyAuth: []
+      summary: Queue a slide repository sync
+      tags:
+      - webhooks
   /webhooks/sync:
     post:
       description: Triggers a sync of blog posts from the configured git repository

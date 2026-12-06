@@ -22,6 +22,11 @@ type Config struct {
 	RSSMaxItems          int
 	PythonServiceURL     string
 	PythonServiceTimeout int
+	SlidesRepoURL        string
+	SlidesRepoBranch     string
+	SlidesDir            string
+	SlidesCacheDir       string
+	SlidesConvertTimeout int
 }
 
 // Load loads configuration from environment variables
@@ -43,6 +48,11 @@ func Load() *Config {
 		RSSMaxItems:          getEnvInt("RSS_MAX_ITEMS", 20),
 		PythonServiceURL:     getEnv("PYTHON_SERVICE_URL", "http://localhost:8000"),
 		PythonServiceTimeout: getEnvInt("PYTHON_SERVICE_TIMEOUT_SECONDS", 160),
+		SlidesRepoURL:        getEnv("SLIDES_REPO_URL", ""),
+		SlidesRepoBranch:     getEnv("SLIDES_REPO_BRANCH", "develop"),
+		SlidesDir:            getEnv("SLIDES_DIR", "./data/slides/repo"),
+		SlidesCacheDir:       getEnv("SLIDES_CACHE_DIR", "./data/slides/cache"),
+		SlidesConvertTimeout: getEnvInt("SLIDES_CONVERT_TIMEOUT_SECONDS", 180),
 	}
 }
 

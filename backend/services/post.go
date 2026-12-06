@@ -7,7 +7,6 @@ import (
 	"io/fs"
 	"math"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -18,7 +17,6 @@ import (
 	"github.com/lib/pq"
 	"gorm.io/gorm"
 
-	"windsong/logger"
 	"windsong/models"
 )
 
@@ -45,48 +43,6 @@ func NewPostService(db *gorm.DB, repoURL, postsDir string, gitSyncer ...GitSynce
 		postsDir:  postsDir,
 		gitSyncer: syncer,
 	}
-}
-
-// defaultGitSyncer implements GitSyncer using os/exec git commands
-type defaultGitSyncer struct{}
-
-func (g *defaultGitSyncer) Sync(repoURL, postsDir string) error {
-	if repoURL == "" {
-		return fmt.Errorf("POSTS_REPO_URL not configured")
-	}
-
-	if _, err := os.Stat(postsDir); os.IsNotExist(err) {
-		logger.Log.Info().Str("dir", postsDir).Msg("cloning posts repository")
-		cmd := exec.Command("git", "clone", "--depth", "1", repoURL, postsDir)
-		output, err := cmd.CombinedOutput()
-		if err != nil {
-			return fmt.Errorf("git clone failed: %s - %v", string(output), err)
-		}
-		logger.Log.Info().Msg("repository cloned successfully")
-	} else {
-		logger.Log.Info().Str("dir", postsDir).Msg("pulling latest changes")
-		cmd := exec.Command("git", "-C", postsDir, "fetch", "origin")
-		output, err := cmd.CombinedOutput()
-		if err != nil {
-			return fmt.Errorf("git fetch failed: %w, output: %s", err, output)
-		}
-
-		cmd = exec.Command("git", "-C", postsDir, "reset", "--hard", "origin/develop")
-		output, err = cmd.CombinedOutput()
-		if err != nil {
-			return fmt.Errorf("git reset --hard failed: %w, output: %s", err, output)
-		}
-
-		cmd = exec.Command("git", "-C", postsDir, "clean", "-fd")
-		output, err = cmd.CombinedOutput()
-		if err != nil {
-			return fmt.Errorf("git clean failed: %w, output: %s", err, output)
-		}
-
-		logger.Log.Info().Msg("repository updated successfully")
-	}
-
-	return nil
 }
 
 // PostQuery holds query parameters for post list

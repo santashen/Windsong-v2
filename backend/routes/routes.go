@@ -39,6 +39,7 @@ func Setup(r *gin.Engine, cfg *config.Config) {
 	// Initialize services
 	photoService := services.NewPhotoService(database.GetDB())
 	postService := services.NewPostService(database.GetDB(), cfg.PostsRepoURL, cfg.PostsDir)
+	slideService := services.NewSlideService(database.GetDB(), cfg)
 	rssService := services.NewRSSService(database.GetDB(), services.RSSConfig{
 		SiteURL:     cfg.SiteURL,
 		Title:       cfg.RSSTitle,
@@ -51,6 +52,7 @@ func Setup(r *gin.Engine, cfg *config.Config) {
 	photoMetadataService := services.NewPythonServiceClient(cfg.PythonServiceURL, cfg.PythonServiceTimeout)
 	photoHandler := handlers.NewPhotoHandler(photoService, photoMetadataService)
 	postHandler := handlers.NewPostHandler(postService)
+	slideHandler := handlers.NewSlideHandler(slideService, cfg.SlidesCacheDir)
 	rssHandler := handlers.NewRSSHandler(rssService)
 
 	// Initialize auth handler
@@ -105,11 +107,17 @@ func Setup(r *gin.Engine, cfg *config.Config) {
 		v1.GET("/posts/tags", postHandler.GetTags)
 		v1.GET("/posts/:slug", postHandler.GetPost)
 
+		v1.GET("/slides", slideHandler.GetSlides)
+		v1.GET("/slides/tags", slideHandler.GetTags)
+		v1.GET("/slides/:slug", slideHandler.GetSlide)
+		v1.GET("/slides/:slug/pdf", slideHandler.GetPDF)
+
 		// Webhook routes - Protected (require API key)
 		webhooks := v1.Group("/webhooks")
 		webhooks.Use(middleware.AdminAuth(cfg.AdminAPIKey))
 		{
 			webhooks.POST("/sync", postHandler.SyncPosts)
+			webhooks.POST("/slides/sync", slideHandler.TriggerSync)
 		}
 	}
 }
