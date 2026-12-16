@@ -1,58 +1,6 @@
-# CLAUDE.md
+# Windsong 工程约定
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
-
-## Project Overview
-
-Windsong is a personal blog system with Go backend and Vue 3 frontend, using PostgreSQL for data storage. Features include blog posts (git-synced markdown), photo gallery, and an API-key protected admin area. The project supports Docker containerization and GitHub Actions CI/CD.
-
-## Development Commands
-
-### One-command local startup
-```bash
-./scripts/start-local.sh
-```
-
-### Database
-```bash
-docker-compose up -d  # Start PostgreSQL + Flyway migrations
-```
-
-### Backend (Go)
-```bash
-cd backend
-cp .env.example .env  # First time setup
-go mod download
-go run main.go        # Runs on http://localhost:8080
-```
-
-### Frontend (Vue)
-```bash
-cd frontend
-npm install
-npm run dev           # Runs on http://localhost:5173
-npm run build         # Production build
-```
-
-### Docker Production
-```bash
-docker-compose -f docker-compose.prod.yml up -d
-```
-
-## Architecture
-
-### Backend (`backend/`)
-- Entry point: `main.go` using Gin web framework
-- Layered structure: `routes/` -> `handlers/` -> `services/` -> `models/`
-- `config/` - Environment config (DATABASE_URL, PORT, ENV, ADMIN_API_KEY, POSTS_REPO_URL, AI_SERVICE_URL)
-- `database/` - GORM PostgreSQL connection
-- `models/` - Post, Photo, GoldAnalysis
-- `handlers/` - auth, post, photo, gold_analysis
-- `services/` - post (git sync + markdown parsing), photo (CRUD + import), gold_analysis (AI service calls)
-- `logger/` - zerolog structured logger (`logger.Log` global instance)
-- `middleware/` - RequestID, Logger, Recovery, AdminAuth
-- Routes under `/api/v1` prefix, health check at `/health`, Swagger UI at `/swagger/`
-- In dev mode, CORS allows localhost:5173 and localhost:3000
+先读 [AGENTS.md](AGENTS.md) 和[当前状态](docs/status.md)，继承长期使命、工作边界和交接规则。按任务查[项目地图、环境与验证命令](docs/project.md)。本页保留实现层约定。
 
 ## API 规范
 
@@ -60,7 +8,7 @@ docker-compose -f docker-compose.prod.yml up -d
 
 ### 统一响应格式
 
-所有接口使用 `handlers.Response` 信封，通过辅助函数返回响应：
+JSON 业务接口使用 `handlers.Response` 信封，通过辅助函数返回响应：
 
 ```go
 // 成功 (200)
@@ -76,7 +24,7 @@ handlers.Error(c, http.StatusNotFound, handlers.CodeNotFound, "Resource not foun
 handlers.ValidationError(c, err)
 ```
 
-响应体结构：`{"code": 0, "message": "success", "data": {...}}`，错误时 `data` 省略。
+响应体结构：`{"code": 0, "message": "success", "data": {...}}`，参数校验错误可附带字段详情，普通错误省略 `data`。
 
 ### 错误码
 
@@ -87,6 +35,7 @@ handlers.ValidationError(c, err)
 | `CodeValidationError` | 40001 | 参数校验失败 |
 | `CodeUnauthorized` | 40100 | 未认证 |
 | `CodeNotFound` | 40400 | 资源不存在 |
+| `CodeConflict` | 40900 | 资源冲突 |
 | `CodeInternalError` | 50000 | 服务器内部错误 |
 | `CodeExternalService` | 50200 | 外部服务调用失败 |
 
@@ -123,7 +72,7 @@ handlers.ValidationError(c, err)
 - 后端 API baseURL 为 `/api/v1`（`frontend/src/api/index.js`）
 - 响应拦截器自动解包信封：`response.data` 已经是内层 `data` 字段
 - 业务错误（code ≠ 0）自动 reject，store 中通过 `err.message` 获取错误信息
-- AI 服务的 `aiApi` 实例不经过信封解包，保持原样
+- Python 能力由 Go 内部调用。RSS XML 和演示文稿 PDF 保持原始格式
 
 ### Frontend (`frontend/src/`)
 - Vue 3 + Vite + Vue Router + Pinia
@@ -133,16 +82,10 @@ handlers.ValidationError(c, err)
   - Avoid Options API unless necessary for compatibility
 - `@` alias resolves to `src/` directory
 - API requests: `/api/v1` proxied to backend:8080 (in dev via Vite config)
-- Views: Home, Gallery, BlogList, BlogPost, About, Admin (Login/Photos)
-- Components: `layout/` (Header/Footer), `blog/`, `gallery/`, `monitor/`, `admin/`, `icons/`
-- Stores: auth, blog, gallery, gold, monitor, finance
-- API layer: `api/index.js` wraps axios; `api/admin/photos.js` for admin; `api/auth.js` for auth
-- Markdown rendering with `marked`, LaTeX with `katex`, charts with `echarts`, 3D with `three.js`
 
 ### Database (`db/migrations/`)
 - PostgreSQL 16 with Flyway for schema migrations
-- Tables: posts, photos
-- Migration files in `db/migrations/` following Flyway naming convention (V1__, V2__, etc.)
+- Add forward migrations using the next available version. Preserve applied migration files.
 
 ### Testing
 
@@ -162,7 +105,7 @@ handlers.ValidationError(c, err)
 **新增 service 时：**
 1. 若依赖外部服务（HTTP API、命令行工具等），在 `services/interfaces.go` 定义接口，构造函数用 `...Interface` 可变参数注入
 2. 纯函数（解析、转换等）直接写单元测试：`services/<name>_test.go`
-3. 涉及数据库的逻辑写集成测试：`services/<name>_integration_test.go`，加 `//go:build integration` 标签，使用 `testutil/testdb.go` 启动临时 PostgreSQL
+3. 涉及数据库的逻辑写集成测试：`services/<name>_integration_test.go`，加 `//go:build integration` 标签，使用 `testutil/testdb.go` 启动临时 PostgreSQL（Docker CLI）
 
 **运行测试：**
 ```bash
@@ -174,23 +117,7 @@ go test -v -race -coverprofile=c.out ./...  # 带竞态检测和覆盖率
 
 #### Frontend 测试约定
 
-- 组件测试：Vitest + `@vue/test-utils`，配置在 `vite.config.js` 的 `test` 块
-- Store 测试放 `stores/__tests__/`，组件测试放 `components/<module>/__tests__/`
-- E2E 测试：Playwright，配置在 `playwright.config.js`，测试文件放 `e2e/`
-
-**运行测试：**
-```bash
-cd frontend
-npm test                # Vitest 单元/组件测试
-npx playwright test     # E2E 测试
-```
-
-### Deployment
-- GitHub Actions builds Docker images for backend and frontend on push to main/develop
-- Images pushed to ghcr.io/santashen/
-- Auto-deploy to server on develop branch push (deploy path: `/data/web-dockers/Windsong-v2`)
-- Production uses Nginx reverse proxy: `/api/` -> backend:9080, `/` -> frontend:9081
-- Services on `windsong-network` Docker bridge
+当前以构建和实际页面检查为主。历史方案中的 Vitest、Playwright 尚未配置，详见[验证方法](docs/project.md)。
 
 ## Logging Conventions
 
@@ -220,7 +147,7 @@ logger.Log.Error().Err(err).Str("url", url).Msg("failed to save photo")
 - Service 中关键操作（外部调用、数据同步等）记录 Info，失败记录 Error
 - 不要在循环内打 Info/Warn 级别日志，避免日志洪泛
 
-### Python AI 服务（structlog）
+### Python 内部服务（structlog）
 
 **获取 logger：**
 ```python
@@ -231,14 +158,14 @@ logger = structlog.get_logger()
 **记录日志：**
 ```python
 # 使用关键字参数传递上下文，不要用 f-string
-logger.info("gold analysis started", model=model_name)
-logger.error("failed to fetch stock history", code=code, error=str(e))
-logger.debug("cumulative NAV not available", code=code, error=str(e))
+logger.info("photo metadata parsing started", model=model_name)
+logger.error("failed to convert presentation", request_id=request_id, error=str(e))
+logger.debug("page count available", page_count=page_count, error=str(e))
 ```
 
 **规则：**
 - 不要使用 stdlib `logging`，全部使用 `structlog.get_logger()`
 - request_id 通过中间件自动注入（`structlog.contextvars`），service 层无需手动传递
 - 日志消息用小写英文静态字符串，变量通过关键字参数传入，不要用 f-string 拼接
-- 外部 API 调用（LLM、akshare 等）的开始/完成/失败应记录日志
+- 外部 API 调用（如 LLM）的开始/完成/失败应记录日志
 - `except Exception: pass` 是禁止的——至少用 `logger.debug` 记录
