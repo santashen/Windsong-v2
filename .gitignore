@@ -3,7 +3,7 @@
 .idea/
 *.swp
 *.swo
-* text=auto
+/.claude/settings.local.json
 
 # OS
 .DS_Store
@@ -11,7 +11,18 @@ Thumbs.db
 
 # Environment
 .env
+.env.*
+!.env.example
+!.env.*.example
 *.local
+*.pem
+*.key
+*.log
+
+# Local content checkouts and converted PDFs (backend/config/config.go)
+/backend/data/posts/
+/backend/data/slides/repo/
+/backend/data/slides/cache/
 
 # Python
 __pycache__/
