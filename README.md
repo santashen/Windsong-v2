@@ -6,7 +6,7 @@
 
 ## 功能特性
 
-- 博客系统 - 基于 Git 仓库同步的 Markdown 文章，支持 LaTeX 公式渲染和 RSS 全文订阅
+- 博客系统 - 基于 Git 仓库同步的 Markdown 文章，支持 LaTeX 公式、[交互式 HTML 演示](docs/interactive-html.md)和 RSS 全文订阅
 - Slides - 基于 Git 同步演示文稿，支持 PDF 在线阅读
 - 相册管理 - 照片展览与后台管理
 - AI 批量照片导入 - 将自然语言照片记录解析成可编辑草稿并批量创建

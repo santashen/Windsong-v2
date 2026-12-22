@@ -361,6 +361,15 @@ watch(() => route.params.slug, (newSlug) => {
   );
 }
 
+.post-content :deep(iframe.html-live) {
+  display: block;
+  width: 100%;
+  margin: 1.5rem 0;
+  background: #fff;
+  border: 2px solid #94a3b8;
+  box-shadow: 0 3px 0 #64748b;
+}
+
 .post-content :deep(img) {
   max-width: 100%;
   height: auto;

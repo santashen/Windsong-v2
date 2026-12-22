@@ -8,7 +8,7 @@
 
 | 场景 | 数据与边界 | 优先查阅 |
 | --- | --- | --- |
-| 博客与订阅 | 外部 Git 仓库的 Markdown 经同步写入 PostgreSQL，公开订阅入口为 `/rss.xml` | [文章同步](../backend/services/post.go)、[RSS](../backend/services/rss.go)、[Markdown 渲染](../frontend/src/utils/renderMarkdown.js) |
+| 博客与订阅 | 外部 Git 仓库的 Markdown 经同步写入 PostgreSQL，公开订阅入口为 `/rss.xml` | [交互式 HTML 写法与示例](interactive-html.md)、[文章同步](../backend/services/post.go)、[RSS](../backend/services/rss.go)、[Markdown 渲染](../frontend/src/utils/renderMarkdown.js) |
 | 相册与管理 | 公开浏览。管理员可调用内部 Python 服务解析照片描述，预览草稿与批量写入分开 | [后台 API](../frontend/src/api/admin/photos.js)、[照片处理](../backend/handlers/photo.go)、[元数据解析](../python/src/windsong_python/services/photo_metadata.py) |
 | Slides | 独立内容仓库以子目录和 `slide.yaml` 组织。Go 同步元数据并缓存 PDF，PPT/PPTX 交给 Python 转换 | [同步与缓存](../backend/services/slide.go)、[转换依赖](../python/README.md)、[PDF 阅读器](../frontend/src/components/slides/SlideViewer.vue) |
 | 部署与代理 | Vite 开发代理与生产 Nginx 都转发 API 和 RSS。检查真实触发条件再评估外部操作 | [Vite](../frontend/vite.config.js)、[Nginx](../frontend/nginx.conf)、[生产 Compose](../docker-compose.prod.yml)、[Actions](../.github/workflows/deploy.yml) |
@@ -23,7 +23,7 @@
 | Go | `(cd backend && go test ./...)` | [Go 版本与依赖](../backend/go.mod)。改接口时对照 [API 与测试约定](../CLAUDE.md) |
 | 数据库 | `(cd backend && go test -tags integration ./...)` | [测试工具](../backend/testutil/testdb.go) 使用 Docker 临时 PostgreSQL 与 Flyway，可能拉取镜像。覆盖范围以带标签的测试为准 |
 | Python | `(cd python && python -m pytest -q && ruff check .)` | Python ≥ 3.11，在隔离环境中按 [pyproject.toml](../python/pyproject.toml) 安装开发依赖，见 [Python 说明](../python/README.md) |
-| Vue | `npm --prefix frontend run build` | 全新环境先在 `frontend/` 执行 `npm ci`。[package.json](../frontend/package.json) 尚无 test 脚本。页面改动另查正常、空白与错误状态 |
+| Vue | `npm --prefix frontend test` 和 `npm --prefix frontend run build` | 全新环境先在 `frontend/` 执行 `npm ci`。Node 内置测试运行器覆盖 [Markdown 渲染](../frontend/test/renderMarkdown.test.js)。页面改动另查正常、空白与错误状态 |
 
 ## 启动与数据边界
 

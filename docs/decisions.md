@@ -16,6 +16,14 @@
 
 **选择与影响**　提交 `05c0958` 在保留本机副本的前提下取消跟踪该权限清单，并在[仓库忽略规则](../.gitignore)中保护本地配置、密钥、日志和默认缓存路径。继续跟踪脱敏环境模板。忽略规则不清除旧历史，提交前仍需复核差异。
 
+## 2026-12-22 · 已实现 · 在博客中显式启用交互演示
+
+**依据**　用户希望把 GPT 生成的交互式 HTML 放入 Markdown 文章。既有 `html` 代码块可能是教程里的源码，无法仅凭内容判断作者是否希望运行。
+
+**选择**　[文章页渲染器](../frontend/src/utils/renderMarkdown.js)识别闭合的 `html-live` 代码块，使用独立的 `srcdoc` 文档。沙箱仅授予 `allow-scripts`，演示内的内容安全策略默认阻止外部资源。普通代码块沿用 Marked 的渲染。[RSS](../backend/services/rss.go)将演示替换为原文链接，摘要跳过演示源码。
+
+**影响**　优先支持[单文件示例](interactive-html.md)。依赖 CDN 或接口的演示需要先改写。原有正文仍按可信作者内容处理。改动标记语法时同步复测前端与 RSS，避免两种阅读入口对同一段代码的判断不一致。
+
 ## 既有架构约束 · 已按代码核实
 
 - **Go 对外，Python 提供内部能力。** 照片解析和演示文稿转换经 [Go 客户端](../backend/services/python_service.go) 调用 [Python 服务](../python/src/windsong_python/main.py)。前端通过 Go 访问。依据为 `39ce670`、`b9f2335`、`8c51e46` 和[生产配置](../docker-compose.prod.yml)。

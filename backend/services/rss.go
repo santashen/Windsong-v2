@@ -28,6 +28,8 @@ const rssExcerptLength = 240
 
 var markdownSyntaxPattern = regexp.MustCompile("(?m)(?:^#{1,6}\\s+|^>\\s*|^[-*+]\\s+|^\\d+\\.\\s+|[*_~`]+|!\\[([^]]*)\\]\\([^)]+\\)|\\[([^]]+)\\]\\([^)]+\\))")
 
+var liveHTMLInfo = regexp.MustCompile(`^html-live([ \t]+height=[0-9]{1,4})?$`)
+
 // RSSConfig contains public metadata used by the RSS feed.
 type RSSConfig struct {
 	SiteURL     string
@@ -93,7 +95,7 @@ func (s *RSSService) Generate() (*GeneratedFeed, error) {
 			continue
 		}
 		postURL := s.config.SiteURL + "/posts/" + url.PathEscape(post.Slug)
-		html, renderErr := renderRSSMarkdown(post.Content, postURL)
+		html, excerpt, renderErr := renderRSSMarkdown(post.Content, postURL)
 		if renderErr != nil {
 			return nil, fmt.Errorf("render post %q: %w", post.Slug, renderErr)
 		}
@@ -114,7 +116,7 @@ func (s *RSSService) Generate() (*GeneratedFeed, error) {
 			GUID:        rssGUID{IsPermaLink: true, Value: postURL},
 			PubDate:     formatRSSDate(post.Date),
 			Categories:  categories,
-			Description: markdownExcerpt(post.Content, rssExcerptLength),
+			Description: excerpt,
 			Content:     html,
 			Author:      s.config.Author,
 		})
@@ -148,34 +150,42 @@ func (s *RSSService) Generate() (*GeneratedFeed, error) {
 	}, nil
 }
 
-func renderRSSMarkdown(source, postURL string) (string, error) {
+func renderRSSMarkdown(source, postURL string) (string, string, error) {
+	transformer := &rssTransformer{baseURL: postURL, excerptSource: source}
 	markdown := goldmark.New(
 		goldmark.WithExtensions(extension.GFM),
 		goldmark.WithParserOptions(parser.WithASTTransformers(
-			util.Prioritized(&rssURLTransformer{baseURL: postURL}, 100),
+			util.Prioritized(transformer, 100),
 		)),
 	)
 	var output bytes.Buffer
 	if err := markdown.Convert([]byte(source), &output); err != nil {
-		return "", err
+		return "", "", err
 	}
-	return output.String(), nil
+	return output.String(), markdownExcerpt(transformer.excerptSource, rssExcerptLength), nil
 }
 
-type rssURLTransformer struct {
-	baseURL string
+type rssTransformer struct {
+	baseURL       string
+	excerptSource string
 }
 
-func (t *rssURLTransformer) Transform(node *ast.Document, _ text.Reader, _ parser.Context) {
+func (t *rssTransformer) Transform(node *ast.Document, reader text.Reader, _ parser.Context) {
+	source := reader.Source()
 	base, err := url.Parse(t.baseURL)
 	if err != nil {
 		return
 	}
+	var demos []*ast.FencedCodeBlock
 	_ = ast.Walk(node, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if !entering {
 			return ast.WalkContinue, nil
 		}
 		switch value := n.(type) {
+		case *ast.FencedCodeBlock:
+			if value.Info != nil && liveHTMLInfo.Match(value.Info.Value(source)) && value.Lines().Len() > 0 {
+				demos = append(demos, value)
+			}
 		case *ast.Link:
 			value.Destination = resolveRSSURL(base, value.Destination)
 		case *ast.Image:
@@ -183,6 +193,34 @@ func (t *rssURLTransformer) Transform(node *ast.Document, _ text.Reader, _ parse
 		}
 		return ast.WalkContinue, nil
 	})
+	if len(demos) == 0 {
+		return
+	}
+
+	// Replace after walking so that removing a node cannot skip its siblings.
+	// Omit the same source ranges from the plain-text feed description.
+	const label = "在原文中查看交互演示"
+	var excerpt strings.Builder
+	start := 0
+	for _, demo := range demos {
+		lines := demo.Lines()
+		stop := lines.At(lines.Len() - 1).Stop
+		if stop >= len(source) || len(bytes.TrimSpace(lines.Value(source))) == 0 {
+			continue // Unclosed at EOF or empty, just display the code.
+		}
+		link := ast.NewLink()
+		link.Destination = []byte(t.baseURL)
+		link.AppendChild(link, ast.NewString([]byte(label)))
+		paragraph := ast.NewParagraph()
+		paragraph.AppendChild(paragraph, link)
+		demo.Parent().ReplaceChild(demo.Parent(), demo, paragraph)
+
+		excerpt.Write(source[start:demo.Info.Segment.Start])
+		excerpt.WriteString(label)
+		start = stop
+	}
+	excerpt.Write(source[start:])
+	t.excerptSource = excerpt.String()
 }
 
 func resolveRSSURL(base *url.URL, destination []byte) []byte {

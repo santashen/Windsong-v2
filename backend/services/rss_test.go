@@ -127,3 +127,50 @@ func TestRSSServiceUsesDefaultItemLimit(t *testing.T) {
 		t.Fatalf("repository limit = %d, want default 20", repository.limit)
 	}
 }
+
+func TestRSSInteractiveHTML(t *testing.T) {
+	const postURL = "https://example.com/posts/demo"
+	source := strings.Join([]string{
+		"开头",
+		"```html-live height=320",
+		"<script>firstDemo()</script>",
+		"```",
+		"[中间](/guide)",
+		"~~~html-live",
+		"<button>secondDemo</button>",
+		"~~~",
+		"结尾",
+		"```html",
+		"<b>source</b>",
+		"```",
+	}, "\r\n")
+	html, excerpt, err := renderRSSMarkdown(source, postURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, result := range []string{html, excerpt} {
+		if strings.Count(result, "在原文中查看交互演示") != 2 ||
+			strings.Contains(result, "firstDemo") || strings.Contains(result, "secondDemo") ||
+			strings.Contains(result, "html-live") || !strings.Contains(result, "结尾") {
+			t.Errorf("unexpected demo fallback: %s", result)
+		}
+	}
+	if strings.Count(html, `href="https://example.com/posts/demo"`) != 2 ||
+		!strings.Contains(html, `href="https://example.com/guide"`) ||
+		!strings.Contains(html, "&lt;b&gt;source&lt;/b&gt;") {
+		t.Errorf("expected links and ordinary code: %s", html)
+	}
+}
+
+func TestRSSPreservesCodeExamples(t *testing.T) {
+	for _, source := range []string{
+		"```html-live\n<button>example</button>",
+		"```html-live height=bad\n<button>example</button>\n```",
+		"````md\n```html-live\n<button>example</button>\n```\n````",
+	} {
+		html, _, err := renderRSSMarkdown(source, "https://example.com/posts/demo")
+		if err != nil || !strings.Contains(html, "&lt;button&gt;example&lt;/button&gt;") {
+			t.Errorf("expected code example, got %q, err = %v", html, err)
+		}
+	}
+}
