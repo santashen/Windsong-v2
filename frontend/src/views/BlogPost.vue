@@ -47,7 +47,7 @@
           <div class="pixel-divider-large"></div>
 
           <!-- Post Content -->
-          <div class="post-content markdown-body" v-html="renderedContent"></div>
+          <div ref="postContent" class="post-content markdown-body" v-html="renderedContent"></div>
         </article>
       </div>
     </main>
@@ -57,22 +57,28 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import 'katex/dist/katex.min.css'
 import Header from '@/components/layout/Header.vue'
 import Footer from '@/components/layout/Footer.vue'
 import { useBlogStore } from '@/stores/blog'
 import { renderMarkdown } from '@/utils/renderMarkdown'
+import { renderMermaidDiagrams } from '@/utils/renderMermaid'
 
 const store = useBlogStore()
 const route = useRoute()
 const router = useRouter()
+const postContent = ref(null)
 
 const renderedContent = computed(() => {
   if (!store.currentPost?.content) return ''
   return renderMarkdown(store.currentPost.content)
 })
+
+watch([postContent, renderedContent], ([article]) => {
+  if (article) return renderMermaidDiagrams(article)
+}, { flush: 'post' })
 
 function formatDate(dateStr) {
   if (!dateStr) return ''
@@ -359,6 +365,27 @@ watch(() => route.params.slug, (newSlug) => {
     transparent 4px,
     transparent 8px
   );
+}
+
+.post-content :deep(.post-diagram) {
+  overflow-x: auto;
+  margin: 1.5rem 0;
+  padding: 1rem 0;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+}
+
+.post-content :deep(.post-diagram > svg) {
+  display: block;
+  margin: auto;
+}
+
+.post-content :deep(pre.diagram-error::before) {
+  display: block;
+  content: 'Mermaid 渲染失败，显示源码';
+  white-space: normal;
+  color: #fde68a;
+  margin-bottom: 0.5rem;
 }
 
 .post-content :deep(iframe.html-live) {
