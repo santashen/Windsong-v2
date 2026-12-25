@@ -1,13 +1,12 @@
-# 当前交接 · 2026-12-22
+# 当前交接 · 2026-12-25
 
-**用户目标**　修复 Markdown 的 Mermaid 图表显示，确保与交互式 HTML 混排时互不干扰。用户已授权验证后直接提交并推送至 `develop`。该分支推送会触发部署，按用户此前要求无需等待长时间的部署任务结束。
+**用户描述**　博客文章中用 `\[ … \]` 包住的公式显示为普通文本。
 
-**已验证**　基线 `862f913` 已推送，原本 Marked 仅生成 `pre > code.language-mermaid`。现在[文章页](../frontend/src/views/BlogPost.vue)在正文更新后调用[图表渲染器](../frontend/src/utils/renderMermaid.js)，按需加载 Mermaid 13.0.0，逐个替换成功渲染的代码块。绘图不重写整篇正文，避免重新加载 `html-live`。语法或加载错误保留源码。无需修改文章、数据库、RSS 或 HTML 沙箱。
+**已验证**　基线 `fefe2fc` 的 [Markdown 渲染器](../frontend/src/utils/renderMarkdown.js)只识别美元符号分隔的公式。Marked 把方括号前的反斜杠当成转义，同样的内容交给 KaTeX 可以正常排版。现在独立成段、跨行或夹在正文中的 `\[ … \]` 均按展示公式渲染。解析失败时按文本显示源码。[文章页](../frontend/src/views/BlogPost.vue)允许长公式独立横向滚动。
 
 ## 验证记录
 
-- Node 23.6.1 执行 `npm --prefix frontend test`，6 项通过，覆盖[原有 Markdown](../frontend/test/renderMarkdown.test.js)及[混排、重复图表、错误后继续绘图](../frontend/test/renderMermaid.test.js)。
-- 本机直连 npm 官方源遇到 TLS 连接重置。通过 npm 镜像取得依赖，在临时目录使用锁文件和镜像执行 `npm ci --ignore-scripts`、测试与 Vite 生产构建均通过。仓库锁文件沿用官方源和完整性校验，未改全局设置。构建仍提示部分包超过 500 kB，Rollup 忽略了依赖注释中的优化标记。
-- Chrome 使用本地构建和模拟文章验证 375、1200 像素宽度。先延迟加载 Mermaid，点击第一个 HTML 按钮，再放行绘图。计数保留，两个演示可独立操作。重复的流程图、中文时序图和公式正常，错误图保留源码。另测无图文章不请求绘图库，阻断模块加载时回退到源码。
+- Node 23.6.1 执行 `npm --prefix frontend test`，10 项通过。新增的[回归测试](../frontend/test/renderMarkdown.test.js)覆盖上下标与帽号、正文混排、多行减法、代码与转义、错误后继续渲染。生产构建通过，仍有部分包超过 500 kB 的提示。
+- 浏览器使用本地生产构建和模拟的 `GET /api/v1/posts/demo`，将第一条回归测试的公式放在句中。375 像素视口下，507 像素的公式可在 272 像素的区域内滚动至两端。1200 像素视口下公式居中完整显示。两种宽度下行内代码、错误公式均保留原文，后续公式正常。
 
-**复验与边界**　用隔离浏览器模拟 `GET /api/v1/posts/demo`，把[示例](interactive-html.md)的滑块和图表放入成功响应的 `data.content`，访问 `/posts/demo`。延迟图表脚本期间把滑块从 2 调至 4，图表出现后面积仍应为 50.27。测试使用临时脚本，未同步真实文章。线上效果待部署后核实，后续操作遵循[授权规则](../AGENTS.md)。
+**后续**　用户已授权将本次修复提交并推送至 `develop`。推送会触发部署，部署后可用含上述分隔符的文章复验。沿用现有文章内容，无需重新同步。

@@ -270,6 +270,7 @@ watch(() => route.params.slug, (newSlug) => {
 }
 
 .post-content :deep(.katex-display) {
+  overflow-x: auto;
   margin: 1rem 0;
   padding: 0.5rem 0;
 }

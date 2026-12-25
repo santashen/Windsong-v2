@@ -2,6 +2,44 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { renderMarkdown } from '../src/utils/renderMarkdown.js'
 
+test('bracketed display math preserves TeX on its own and inside a sentence', () => {
+  const tex = String.raw`T^t=f(Ht,Mat,SATt,N1t,N2t) \hat T_t=f(H_t,Ma_t,SAT_t,N1_t,N2_t)`
+  const formula = `\\[ ${tex} \\]`
+  const expected = renderMarkdown('$$' + tex + '$$').trim()
+  assert.match(expected, /class="katex-display"/)
+  assert.equal(renderMarkdown(formula).trim(), expected)
+  assert.equal(renderMarkdown('例如，' + formula + '。').trim(), '<p>例如，' + expected + '。</p>')
+})
+
+test('multiline display math interrupts a paragraph before Markdown parses list markers', () => {
+  const html = renderMarkdown(['上文', '\\[', 'x_t = y_t', '- z_t', '\\]', '下文'].join('\r\n'))
+  assert.match(html, /<p>上文<\/p>\s*<span class="katex-display">/)
+  assert.match(html, /x_t = y_t\n- z_t<\/annotation>/)
+  assert.match(html, /<p>下文<\/p>/)
+  assert.doesNotMatch(html, /<ul>|<br>/)
+})
+
+test('bracketed math coexists with dollars, escaped delimiters and literal code', () => {
+  const html = renderMarkdown([
+    '\\[x\\] 和 $y$ 和 \\[z\\]',
+    '',
+    '`\\[code\\]` 和 \\\\[literal\\\\] 和 \\[未闭合',
+    '',
+    '~~~tex', '\\[sample\\]', '~~~'
+  ].join('\n'))
+  assert.equal(html.match(/class="katex-display"/g).length, 2)
+  assert.equal(html.match(/class="katex"/g).length, 3)
+  assert.ok(html.includes('<code>\\[code\\]</code> 和 \\[literal\\] 和 [未闭合'))
+  assert.ok(html.includes('<pre><code class="language-tex">\\[sample\\]'))
+})
+
+test('invalid TeX stays visible as text and the next display still renders', (t) => {
+  t.mock.method(console, 'error', () => {})
+  const html = renderMarkdown('\\[\\badcommand{<b>&}\\]\n\\[x^2\\]')
+  assert.ok(html.includes('\\[\\badcommand{&lt;b&gt;&amp;}\\]'))
+  assert.match(html, /<msup><mi>x<\/mi><mn>2<\/mn><\/msup>/)
+})
+
 test('html-live keeps a complete document inside a single sandboxed frame', () => {
   const html = renderMarkdown([
     '# 前言',

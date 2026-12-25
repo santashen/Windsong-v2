@@ -1,12 +1,16 @@
 import { marked } from 'marked'
 import katex from 'katex'
 
+// Consume TeX escapes in pairs, stopping at a closing or a new opening delimiter.
+const bracketLatex = /^\\\[((?:[^\\]|\\[^\[\]])+)\\\]/
+const bracketBlock = new RegExp(bracketLatex.source + String.raw`[ \t]*(?:\n|$)`)
+
 function renderLatex(latex, displayMode, fallback) {
   try {
     return katex.renderToString(latex.trim(), { displayMode })
   } catch (error) {
     console.error('KaTeX rendering error:', error)
-    return fallback
+    return fallback.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
   }
 }
 
@@ -45,10 +49,15 @@ marked.use({
     {
       name: 'blockLatex',
       level: 'block',
+      start(src) {
+        // Interrupt the paragraph before a leading minus becomes a Markdown list.
+        const index = src.indexOf('\n\\[')
+        return index < 0 ? -1 : index + 1
+      },
       tokenizer(src) {
         const multiline = /^\$\$[ \t]*\r?\n([\s\S]*?)\r?\n\$\$[ \t]*(?:\r?\n|$)/.exec(src)
         const singleLine = /^\$\$([^\r\n]+?)\$\$[ \t]*(?:\r?\n|$)/.exec(src)
-        const match = multiline || singleLine
+        const match = multiline || singleLine || bracketBlock.exec(src)
 
         if (!match) return undefined
 
@@ -66,21 +75,24 @@ marked.use({
       name: 'inlineLatex',
       level: 'inline',
       start(src) {
-        return src.indexOf('$')
+        return src.search(/\$|\\\[/)
       },
       tokenizer(src) {
-        const match = /^\$(?!\$)((?:\\.|[^$\\\r\n])+?)\$(?!\$)/.exec(src)
+        // Also allow display math surrounded by prose on the same line.
+        const display = bracketLatex.exec(src)
+        const match = display || /^\$(?!\$)((?:\\.|[^$\\\r\n])+?)\$(?!\$)/.exec(src)
 
         if (!match) return undefined
 
         return {
           type: 'inlineLatex',
+          displayMode: Boolean(display),
           raw: match[0],
           text: match[1]
         }
       },
       renderer(token) {
-        return renderLatex(token.text, false, token.raw)
+        return renderLatex(token.text, token.displayMode, token.raw)
       }
     }
   ]
