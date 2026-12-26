@@ -2,6 +2,28 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { renderMarkdown } from '../src/utils/renderMarkdown.js'
 
+test('bold spans touch Chinese text without adding spaces', () => {
+  for (const text of ['abc', '中文', '“abc”', '（示例）', 'abc。', 'C++', '提示💡']) {
+    assert.equal(renderMarkdown(`有**${text}**这种加粗`), `<p>有<strong>${text}</strong>这种加粗</p>\n`)
+  }
+  assert.equal(renderMarkdown('有**甲。**和**乙**两处'), '<p>有<strong>甲。</strong>和<strong>乙</strong>两处</p>\n')
+  assert.equal(renderMarkdown('有**“甲”**和**乙。**两处'), '<p>有<strong>“甲”</strong>和<strong>乙。</strong>两处</p>\n')
+})
+
+test('bold next to Chinese text preserves nested Markdown and math', () => {
+  assert.equal(renderMarkdown('看**[链接](url)**与**`a**b`**示例'),
+    '<p>看<strong><a href="url">链接</a></strong>与<strong><code>a**b</code></strong>示例</p>\n')
+  assert.match(renderMarkdown('将**$x$**代入'), /将<strong><span class="katex">.*<\/strong>代入/)
+})
+
+test('literal stars, whitespace and non-Chinese punctuation boundaries keep their meaning', () => {
+  assert.equal(renderMarkdown('有\\*\\*“甲”\\*\\*和`有**“乙”**字`'), '<p>有**“甲”**和<code>有**“乙”**字</code></p>\n')
+  for (const text of ['有**“未闭合', '有** abc **字', 'a**(b)**c', '有*“甲”*字']) {
+    assert.equal(renderMarkdown(text), `<p>${text}</p>\n`)
+  }
+  assert.equal(renderMarkdown('有 **“甲”** 和***乙***'), '<p>有 <strong>“甲”</strong> 和<em><strong>乙</strong></em></p>\n')
+})
+
 test('bracketed display math preserves TeX on its own and inside a sentence', () => {
   const tex = String.raw`T^t=f(Ht,Mat,SATt,N1t,N2t) \hat T_t=f(H_t,Ma_t,SAT_t,N1_t,N2_t)`
   const formula = `\\[ ${tex} \\]`

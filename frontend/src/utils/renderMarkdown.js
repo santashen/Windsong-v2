@@ -1,4 +1,4 @@
-import { marked } from 'marked'
+import { marked, Tokenizer } from 'marked'
 import katex from 'katex'
 
 // Consume TeX escapes in pairs, stopping at a closing or a new opening delimiter.
@@ -45,6 +45,20 @@ function renderCode({ lang, raw, text }) {
 
 marked.use({
   renderer: { code: renderCode },
+  tokenizer: {
+    emStrong(src, maskedSrc, prevChar) {
+      // Treat a preceding Han character as a word boundary for **, as in 有**“甲”**.
+      if (!/^\*\*(?!\*)/.test(src) || !/\p{Script=Han}/u.test(prevChar)) return false
+      return Tokenizer.prototype.emStrong.call(this, src, maskedSrc, '')
+    }
+  },
+  hooks: {
+    emStrongMask(src) {
+      // In 甲。**和, let ** close even after punctuation. Only change Marked's
+      // delimiter scan, keeping UTF-16 offsets aligned with the original text.
+      return src.replace(/(?!\*)[\p{P}\p{S}](?=\*\*\p{Script=Han})/gu, char => 'a'.repeat(char.length))
+    }
+  },
   extensions: [
     {
       name: 'blockLatex',
